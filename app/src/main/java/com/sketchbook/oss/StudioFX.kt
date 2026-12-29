@@ -463,7 +463,7 @@ internal class StudioFX(private val host: SketchWorkspaceView) {
                     out[i] = (na shl 24) or (c and 0xffffff)
                 }
             }
-            FxMode.NONE -> return
+            else -> return
         }
         doc.ensureCanvasBitmap().setPixels(out, 0, w, 0, 0, w, h)
         host.invalidate()
