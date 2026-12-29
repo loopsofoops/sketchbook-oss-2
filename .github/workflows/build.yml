@@ -49,24 +49,20 @@ jobs:
             git push origin HEAD:main || true
           fi
 
-      - name: Pre-warm Robolectric Android 14 JAR (fixes transient Maven fetch error)
+      - name: Download Robolectric Android 14 JARs locally (bypass Maven 429/403)
         run: |
-          JAR_DIR="$HOME/.m2/repository/org/robolectric/android-all-instrumented/14-robolectric-10818077-i7"
-          mkdir -p "$JAR_DIR"
-          JAR_URL="https://repo1.maven.org/maven2/org/robolectric/android-all-instrumented/14-robolectric-10818077-i7/android-all-instrumented-14-robolectric-10818077-i7.jar"
-          if [ ! -f "$JAR_DIR/android-all-instrumented-14-robolectric-10818077-i7.jar" ]; then
-            curl -fSL --retry 5 --retry-delay 2 --connect-timeout 15 -o "$JAR_DIR/android-all-instrumented-14-robolectric-10818077-i7.jar" "$JAR_URL" || true
-          fi
-          curl -fSL --retry 3 --retry-delay 2 -o "$JAR_DIR/android-all-instrumented-14-robolectric-10818077-i7.jar.sha1" "$JAR_URL.sha1" || true
-
-      - name: Build Release APK (with Maven retry)
-        run: |
-          for attempt in 1 2 3; do
-            gradle assembleRelease && exit 0
-            echo "Attempt $attempt failed; retrying in 6s..."
-            sleep 6
+          ROBO_DIR="$RUNNER_TEMP/robolectric-jars"
+          mkdir -p "$ROBO_DIR"
+          for VER in 14-robolectric-10818077-i7 14-robolectric-10818077-i6; do
+            JAR="android-all-instrumented-${VER}.jar"
+            URL="https://repo1.maven.org/maven2/org/robolectric/android-all-instrumented/${VER}/${JAR}"
+            curl -fSL --retry 5 --retry-delay 2 --connect-timeout 15 -o "$ROBO_DIR/$JAR" "$URL"
           done
-          exit 1
+          echo "ROBOLECTRIC_DEP_DIR=$ROBO_DIR" >> "$GITHUB_ENV"
+          ls -lh "$ROBO_DIR"
+
+      - name: Build Release APK
+        run: gradle assembleRelease
 
       - name: Upload APK to GitHub Artifacts
         uses: actions/upload-artifact@v4
