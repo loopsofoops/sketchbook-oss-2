@@ -104,6 +104,7 @@ internal class StudioTools(private val host: SketchWorkspaceView) {
 
     fun toggleToolsGrid() {
         host.studio.open = false; host.studio.modalOpen = false; host.popupState = TopPopupState.NONE
+        host.fx.menuOpen = false
         activeBar = if (activeBar == ActiveToolBar.TOOLS_GRID) ActiveToolBar.NONE else ActiveToolBar.TOOLS_GRID
         host.invalidate()
     }
@@ -654,7 +655,7 @@ internal class StudioTools(private val host: SketchWorkspaceView) {
             "TOOL_GUIDE" to "Guides", "TOOL_SYM" to "Symmetry", "TOOL_STYLE" to "Draw Styles",
             "TOOL_STEADY" to "Steady Stroke", "TOOL_PRED" to "Predictive Stroke", "TOOL_IMPORT" to "Import Image",
             "TOOL_PERSP" to "Perspective\nGuides", "TOOL_TEXT" to "Text", "TOOL_TIMELAPSE" to "Time-lapse",
-            "TOOL_AUTOHIDE" to "Auto Hide"
+            "TOOL_AUTOHIDE" to "Auto Hide", "TOOL_FX" to "Studio FX"
         )
         val startX = 240f; val startY = 136f; val tileW = 196f; val tileH = 186f; val gap = 10f
         for ((i, item) in tiles.withIndex()) {
@@ -663,12 +664,14 @@ internal class StudioTools(private val host: SketchWorkspaceView) {
             val isOn = when (item.first) {
                 "TOOL_AUTOHIDE" -> autoHide; "TOOL_TIMELAPSE" -> recordingTimelapse; "TOOL_SYM" -> symMode != SymMode.OFF
                 "TOOL_STEADY" -> steadyAmount > 0.05f; "TOOL_PRED" -> predictiveLevel > 0; "TOOL_GUIDE" -> guideMode != 0
-                "TOOL_PERSP" -> perspectiveMode != 0; "TOOL_STYLE" -> drawStyle != 0; else -> false
+                "TOOL_PERSP" -> perspectiveMode != 0; "TOOL_STYLE" -> drawStyle != 0
+                "TOOL_FX" -> host.fx.mirrorView || host.fx.valueCheckGrayscale; else -> false
             }
             ink.color = 0x22000000; c.drawRect(x + 2f, y + 3f, r.right + 2f, r.bottom + 3f, ink)
-            ink.color = if (isOn) 0xffe6f2ff.toInt() else Color.WHITE; c.drawRect(r, ink)
-            if (isOn) { stroke.color = blue; stroke.strokeWidth = 3f; c.drawRect(r, stroke) }
-            drawToolTileIcon(c, item.first, r.centerX(), r.top + 74f, if (isOn) blue else 0xff5a5a5a.toInt())
+            ink.color = if (item.first == "TOOL_FX") 0xfff0f6ff.toInt() else if (isOn) 0xffe6f2ff.toInt() else Color.WHITE
+            c.drawRect(r, ink)
+            if (isOn || item.first == "TOOL_FX") { stroke.color = blue; stroke.strokeWidth = 3f; c.drawRect(r, stroke) }
+            drawToolTileIcon(c, item.first, r.centerX(), r.top + 74f, if (isOn || item.first == "TOOL_FX") blue else 0xff5a5a5a.toInt())
             text.color = 0xff222222.toInt(); text.textSize = 23f; text.textAlign = Paint.Align.CENTER
             val lines = item.second.split("\n")
             if (lines.size == 1) c.drawText(lines[0], r.centerX(), r.bottom - 26f, text)
@@ -919,6 +922,16 @@ internal class StudioTools(private val host: SketchWorkspaceView) {
             "TOOL_TEXT" -> { text.textSize = 54f; text.color = col; text.textAlign = Paint.Align.CENTER; c.drawText("T", cx, cy + 20f, text) }
             "TOOL_TIMELAPSE" -> { c.drawRoundRect(RectF(cx - 30f, cy - 18f, cx + 10f, cy + 18f), 6f, 6f, ink); c.drawPath(Path().apply { moveTo(cx + 12f, cy); lineTo(cx + 30f, cy - 14f); lineTo(cx + 30f, cy + 14f); close() }, stroke) }
             "TOOL_AUTOHIDE" -> { SketchIcons.drawTopIcon8Viewfinder(c, cx, cy, 108f, col); c.drawCircle(cx - 12f, cy - 14f, 11f, stroke) }
+            "TOOL_FX" -> {
+                val p = Path()
+                for (k in 0 until 8) {
+                    val rad = if (k % 2 == 0) 28f else 11f
+                    val a = k * 0.7853982f - 1.5707963f
+                    val px = cx + cos(a) * rad; val py = cy + sin(a) * rad
+                    if (k == 0) p.moveTo(px, py) else p.lineTo(px, py)
+                }
+                p.close(); c.drawPath(p, ink)
+            }
         }
     }
 
@@ -1101,6 +1114,7 @@ internal class StudioTools(private val host: SketchWorkspaceView) {
             "TOOL_TEXT" -> { activeBar = ActiveToolBar.NONE; drawStyle = 8; host.showBanner("Tap canvas to place text") }
             "TOOL_TIMELAPSE" -> { activeBar = ActiveToolBar.NONE; showTimelapseMenu() }
             "TOOL_AUTOHIDE" -> { autoHide = !autoHide; activeBar = ActiveToolBar.NONE; host.showBanner("Auto Hide " + if (autoHide) "ON" else "OFF") }
+            "TOOL_FX" -> { activeBar = ActiveToolBar.NONE; host.fx.openMenu() }
             "FILL_MODE_0" -> fillMode = 0; "FILL_MODE_1" -> fillMode = 1; "FILL_MODE_2" -> fillMode = 2
             "FILL_SAMPLE_ALL" -> fillSampleAll = !fillSampleAll
             "FILL_CONTIGUOUS" -> fillContiguous = !fillContiguous

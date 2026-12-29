@@ -55,7 +55,7 @@ class ModCoreEngine(private val context: Context, private val onStateChanged: ()
         onStateChanged()
     }
 
-    private val prefs = context.getSharedPreferences("sketchbook_mod_core_v6", Context.MODE_PRIVATE)
+    private val prefs = context.getSharedPreferences("sketchbook_mod_core_oss2_v1", Context.MODE_PRIVATE)
     val bundles = mutableListOf<ModFeatureBundle>()
     var activeScriptSource: String = ""
         private set

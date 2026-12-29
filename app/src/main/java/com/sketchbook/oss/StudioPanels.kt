@@ -11,7 +11,7 @@ internal class StudioPanels(private val host: SketchWorkspaceView) {
     private val ctx get() = host.context
     private val doc get() = host.project
     private val book get() = doc.book
-    private val prefs = ctx.getSharedPreferences("studio", Context.MODE_PRIVATE)
+    private val prefs = ctx.getSharedPreferences("studio_v2", Context.MODE_PRIVATE)
     var names = prefs.getBoolean("names", false)
     var open = false
     var modalOpen = false
@@ -223,7 +223,7 @@ internal class StudioPanels(private val host: SketchWorkspaceView) {
             ActionItem("ACT_DEL_HIDDEN", "Delete Hidden\nLayers", canDeleteHidden), ActionItem("ACT_DELETE", "Delete", book.layers.size > 1),
             ActionItem("ACT_LOCK", if (l.locked) "Unlock Layer" else "Lock Layer", true, l.locked),
             ActionItem("ACT_ALPHA", "Lock\nTransparency", true, l.preserve),
-            ActionItem("ACT_ADJUST", "Adjust", !l.locked && l.shown), ActionItem("ACT_CLIP", "Clipping Mask", book.index > 0, l.clipping),
+            ActionItem("ACT_ADJUST", "Adjust / FX", !l.locked && l.shown), ActionItem("ACT_CLIP", "Clipping Mask", book.index > 0, l.clipping),
             ActionItem("ACT_GROUP", if (l.groupId > 0) "Ungroup" else "Make Group", true, l.groupId > 0)
         )
         val gridTop = mTop + 236f; val colW = (mRight - mLeft - 44f) / 4f; val cellH = 212f
@@ -348,7 +348,7 @@ internal class StudioPanels(private val host: SketchWorkspaceView) {
                         val eyeHit = x < 78f && localY in topOff..(topOff + 74f)
                         val alphaHit = x < 78f && localY > rowH - 76f
                         when {
-                            grpHit && g != null -> change("group collapse") { g.collapsed = !g.collapsed }
+                            grpHit -> change("group collapse") { g!!.collapsed = !g.collapsed }
                             eyeHit -> change("visibility") { l.shown = !l.shown }
                             alphaHit && (idx == book.index || l.preserve) -> change("preserve") { l.preserve = !l.preserve }
                             idx == book.index -> { modalOpen = true; host.invalidate() }
@@ -487,9 +487,10 @@ internal class StudioPanels(private val host: SketchWorkspaceView) {
     private fun adjust() {
         if (doc.active.locked || !doc.active.shown) { host.showBanner("Choose an unlocked visible layer"); return }
         if (!doc.canAdd(doc.active.passes.size)) { host.showBanner("Layer memory limit"); return }
-        menu("Adjust layer", LayerEdits.filters) { i ->
-            host.stopAgents(); LayerEdits.adjust(doc, i, host.brushAndColorModal.colorState.currentColor)
-            host.markSessionDirty(); invalidateThumbs(); RunLog.event("layer adjustment $i")
+        menu("Adjust / Studio FX", listOf("Studio FX (Liquify, Blur, Halftone, Oil Paint…)") + LayerEdits.filters) { i ->
+            if (i == 0) { modalOpen = false; host.fx.openMenu(); return@menu }
+            host.stopAgents(); LayerEdits.adjust(doc, i - 1, host.brushAndColorModal.colorState.currentColor)
+            host.markSessionDirty(); invalidateThumbs(); RunLog.event("layer adjustment ${i - 1}")
         }
     }
     private fun dp(n: Int) = (n * ctx.resources.displayMetrics.density).roundToInt()

@@ -58,8 +58,9 @@ dependencies {
 
 // The existing workflow invokes assembleRelease directly.
 tasks.withType<org.gradle.api.tasks.testing.Test>().configureEach {
-    systemProperty("robolectric.dependency.repo.url", "https://repo.maven.apache.org/maven2")
-    maxHeapSize = "1g"
+    systemProperty("robolectric.dependency.repo.url", "https://repo1.maven.org/maven2")
+    maxParallelForks = 1
+    maxHeapSize = "1536m"
     testLogging { events("passed", "skipped", "failed") }
 }
 tasks.matching { it.name == "assembleRelease" }.configureEach {

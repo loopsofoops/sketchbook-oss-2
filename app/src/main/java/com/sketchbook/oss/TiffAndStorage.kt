@@ -43,7 +43,7 @@ import kotlin.math.roundToInt
 
 object ProjectStorageManager {
 
-    private const val PREFS_NAME = "sketchbook_oss_prefs"
+    private const val PREFS_NAME = "sketchbook_oss2_prefs"
     private val filterPaint = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG)
 
     fun loadCustomPresets(context: Context): MutableList<CanvasPreset> {
@@ -948,7 +948,7 @@ object ProjectStorageManager {
     ): String {
         StudioShare.write(context, fileName, "image/tiff") { out -> srcFile.inputStream().use { it.copyTo(out) } }?.let { return it }
         if (!existingUri.isNullOrBlank() && overwriteUriInPlace(context, android.net.Uri.parse(existingUri), srcFile)) {
-            return "Download/SketchBookOSS/$fileName"
+            return "Download/SketchBookOSS2/$fileName"
         }
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
             try {
@@ -956,14 +956,14 @@ object ProjectStorageManager {
                 val dlValues = ContentValues().apply {
                     put(MediaStore.Downloads.DISPLAY_NAME, fileName)
                     put(MediaStore.Downloads.MIME_TYPE, "image/tiff")
-                    put(MediaStore.Downloads.RELATIVE_PATH, Environment.DIRECTORY_DOWNLOADS + "/SketchBookOSS")
+                    put(MediaStore.Downloads.RELATIVE_PATH, Environment.DIRECTORY_DOWNLOADS + "/SketchBookOSS2")
                     put(MediaStore.Downloads.IS_PENDING, 1)
                 }
                 val dlUri = resolver.insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, dlValues)
                 if (dlUri != null) {
                     publish(resolver, dlUri) { out -> FileInputStream(srcFile).use { inp -> inp.copyTo(out, 131072) } }
                     onUri(dlUri.toString())
-                    return "Download/SketchBookOSS/$fileName"
+                    return "Download/SketchBookOSS2/$fileName"
                 }
             } catch (e: Exception) { RunLog.error("storage", e) }
             try {
@@ -971,26 +971,26 @@ object ProjectStorageManager {
                 val picValues = ContentValues().apply {
                     put(MediaStore.Images.Media.DISPLAY_NAME, fileName)
                     put(MediaStore.Images.Media.MIME_TYPE, "image/tiff")
-                    put(MediaStore.Images.Media.RELATIVE_PATH, Environment.DIRECTORY_PICTURES + "/SketchBookOSS")
+                    put(MediaStore.Images.Media.RELATIVE_PATH, Environment.DIRECTORY_PICTURES + "/SketchBookOSS2")
                     put(MediaStore.Images.Media.IS_PENDING, 1)
                 }
                 val picUri = resolver.insert(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, picValues)
                 if (picUri != null) {
                     publish(resolver, picUri) { out -> FileInputStream(srcFile).use { inp -> inp.copyTo(out, 131072) } }
                     onUri(picUri.toString())
-                    return "Pictures/SketchBookOSS/$fileName"
+                    return "Pictures/SketchBookOSS2/$fileName"
                 }
             } catch (e: Exception) { RunLog.error("storage", e) }
         }
         try {
-            val pubDl = File(Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS), "SketchBookOSS")
+            val pubDl = File(Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS), "SketchBookOSS2")
             if (!pubDl.exists()) pubDl.mkdirs()
             val dlFile = File(pubDl, fileName)
             FileInputStream(srcFile).use { inp -> FileOutputStream(dlFile).use { out -> inp.copyTo(out, 131072) } }
             onUri(android.net.Uri.fromFile(dlFile).toString())
-            return "Download/SketchBookOSS/$fileName"
+            return "Download/SketchBookOSS2/$fileName"
         } catch (e: Exception) { RunLog.error("storage", e) }
-        val fbDir = File(context.getExternalFilesDir(Environment.DIRECTORY_DOCUMENTS) ?: context.filesDir, "SketchBookOSS")
+        val fbDir = File(context.getExternalFilesDir(Environment.DIRECTORY_DOCUMENTS) ?: context.filesDir, "SketchBookOSS2")
         if (!fbDir.exists()) fbDir.mkdirs()
         val fbFile = File(fbDir, fileName)
         FileInputStream(srcFile).use { inp -> FileOutputStream(fbFile).use { out -> inp.copyTo(out, 131072) } }
@@ -1021,7 +1021,7 @@ object ProjectStorageManager {
                     ?: context.contentResolver.openOutputStream(u, "wt")
                 if (out != null) {
                     out.use { raw -> BufferedOutputStream(raw, 131072).use { bos -> check(bmp.compress(format, quality, bos)) } }
-                    return "Pictures/SketchBookOSS/$fileName"
+                    return "Pictures/SketchBookOSS2/$fileName"
                 }
             } catch (_: Exception) {}
         }
@@ -1030,7 +1030,7 @@ object ProjectStorageManager {
             val values = ContentValues().apply {
                 put(MediaStore.Images.Media.DISPLAY_NAME, fileName)
                 put(MediaStore.Images.Media.MIME_TYPE, mimeType)
-                put(MediaStore.Images.Media.RELATIVE_PATH, Environment.DIRECTORY_PICTURES + "/SketchBookOSS")
+                put(MediaStore.Images.Media.RELATIVE_PATH, Environment.DIRECTORY_PICTURES + "/SketchBookOSS2")
                 put(MediaStore.Images.Media.IS_PENDING, 1)
             }
             val uri = resolver.insert(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, values)
@@ -1041,11 +1041,11 @@ object ProjectStorageManager {
                     }
                 }
                 onUri(uri.toString())
-                return "Pictures/SketchBookOSS/$fileName"
+                return "Pictures/SketchBookOSS2/$fileName"
             }
         }
 
-        val pubPic = File(Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_PICTURES), "SketchBookOSS")
+        val pubPic = File(Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_PICTURES), "SketchBookOSS2")
         if (!pubPic.exists()) pubPic.mkdirs()
         val outFile = File(pubPic, fileName)
         return try {
@@ -1054,7 +1054,7 @@ object ProjectStorageManager {
             }
             outFile.absolutePath
         } catch (_: Exception) {
-            val fallbackDir = File(context.getExternalFilesDir(Environment.DIRECTORY_PICTURES) ?: context.filesDir, "SketchBookOSS")
+            val fallbackDir = File(context.getExternalFilesDir(Environment.DIRECTORY_PICTURES) ?: context.filesDir, "SketchBookOSS2")
             if (!fallbackDir.exists()) fallbackDir.mkdirs()
             val fbFile = File(fallbackDir, fileName)
             BufferedOutputStream(FileOutputStream(fbFile), 131072).use { out ->
@@ -1071,7 +1071,7 @@ object ProjectStorageManager {
             val values = ContentValues().apply {
                 put(MediaStore.Images.Media.DISPLAY_NAME, fileName)
                 put(MediaStore.Images.Media.MIME_TYPE, mimeType)
-                put(MediaStore.Images.Media.RELATIVE_PATH, Environment.DIRECTORY_PICTURES + "/SketchBookOSS")
+                put(MediaStore.Images.Media.RELATIVE_PATH, Environment.DIRECTORY_PICTURES + "/SketchBookOSS2")
                 put(MediaStore.Images.Media.IS_PENDING, 1)
             }
             val uri = resolver.insert(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, values)
@@ -1079,10 +1079,10 @@ object ProjectStorageManager {
                 publish(resolver,uri) { out ->
                     FileInputStream(srcFile).use { inp -> inp.copyTo(out,131072) }
                 }
-                return "Pictures/SketchBookOSS/$fileName"
+                return "Pictures/SketchBookOSS2/$fileName"
             }
         }
-        val pubPic = File(Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_PICTURES), "SketchBookOSS")
+        val pubPic = File(Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_PICTURES), "SketchBookOSS2")
         if (!pubPic.exists()) pubPic.mkdirs()
         val outFile = File(pubPic, fileName)
         return try {
@@ -1091,7 +1091,7 @@ object ProjectStorageManager {
             }
             outFile.absolutePath
         } catch (_: Exception) {
-            val fbDir = File(context.getExternalFilesDir(Environment.DIRECTORY_PICTURES) ?: context.filesDir, "SketchBookOSS")
+            val fbDir = File(context.getExternalFilesDir(Environment.DIRECTORY_PICTURES) ?: context.filesDir, "SketchBookOSS2")
             if (!fbDir.exists()) fbDir.mkdirs()
             val fbFile = File(fbDir, fileName)
             FileInputStream(srcFile).use { inp ->
@@ -1108,7 +1108,7 @@ object ProjectStorageManager {
             val values = ContentValues().apply {
                 put(MediaStore.Video.Media.DISPLAY_NAME, fileName)
                 put(MediaStore.Video.Media.MIME_TYPE, mimeType)
-                put(MediaStore.Video.Media.RELATIVE_PATH, Environment.DIRECTORY_MOVIES + "/SketchBookOSS")
+                put(MediaStore.Video.Media.RELATIVE_PATH, Environment.DIRECTORY_MOVIES + "/SketchBookOSS2")
                 put(MediaStore.Video.Media.IS_PENDING, 1)
             }
             val uri = resolver.insert(MediaStore.Video.Media.EXTERNAL_CONTENT_URI, values)
@@ -1116,10 +1116,10 @@ object ProjectStorageManager {
                 publish(resolver,uri) { out ->
                     FileInputStream(srcFile).use { inp -> inp.copyTo(out,131072) }
                 }
-                return "Movies/SketchBookOSS/$fileName"
+                return "Movies/SketchBookOSS2/$fileName"
             }
         }
-        val pubMov = File(Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_MOVIES), "SketchBookOSS")
+        val pubMov = File(Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_MOVIES), "SketchBookOSS2")
         if (!pubMov.exists()) pubMov.mkdirs()
         val outFile = File(pubMov, fileName)
         return try {
@@ -1128,7 +1128,7 @@ object ProjectStorageManager {
             }
             outFile.absolutePath
         } catch (_: Exception) {
-            val fbDir = File(context.getExternalFilesDir(Environment.DIRECTORY_MOVIES) ?: context.filesDir, "SketchBookOSS")
+            val fbDir = File(context.getExternalFilesDir(Environment.DIRECTORY_MOVIES) ?: context.filesDir, "SketchBookOSS2")
             if (!fbDir.exists()) fbDir.mkdirs()
             val fbFile = File(fbDir, fileName)
             FileInputStream(srcFile).use { inp ->

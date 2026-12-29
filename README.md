@@ -1,2 +1,2 @@
 # sketchbook-oss-2
-Open-Source SketchBook OSS v2 — in-place TIFF overwrite, session autosave, fixed OpenH264 MP4 export, working-only brush settings, and full SketchBook reference UI/tools.
+Independent install of SketchBook OSS 2 (`com.sketchbook.oss2`) with in-place TIFF overwrite, session autosave+groups, fixed OpenH264 MP4 export, working-only brush settings, SketchBook reference UI/tools, and full Studio FX suite (Liquify, Blur, Sharpen, Halftone, Pixel Art, Oil Paint, Ink Edges, Kaleidoscope, Paper->Alpha, Palette Extractor, Navigator, Mirror View, Value Check).

@@ -318,6 +318,7 @@ class MainActivity : AppCompatActivity(), SketchWorkspaceView.HostCallbacks {
             workspaceView.invalidate()
             return
         }
+        if(workspaceView.fx.isActive){workspaceView.fx.closeAll(true);return}
         if(workspaceView.tools.transforming){workspaceView.tools.cancelTransform(true);return}
         if(workspaceView.tools.activeBar!=ActiveToolBar.NONE){workspaceView.tools.activeBar=ActiveToolBar.NONE;workspaceView.invalidate();return}
         if(workspaceView.studio.modalOpen){workspaceView.studio.modalOpen=false;workspaceView.invalidate();return}

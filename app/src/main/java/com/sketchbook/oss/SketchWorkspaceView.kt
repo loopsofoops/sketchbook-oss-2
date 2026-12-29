@@ -65,6 +65,7 @@ class SketchWorkspaceView(
     val modEngine = ModCoreEngine(context) { invalidate() }
     val hwScreenSize: Pair<Int, Int> = SketchProjectState.getHardwareScreenResolution(context)
     var project = SketchProjectState(width = hwScreenSize.first, height = hwScreenSize.second)
+    internal val fx=StudioFX(this)
     internal val tools=StudioTools(this)
     internal val studio=StudioPanels(this)
     private var strokeBeforeMask: android.graphics.Bitmap? = null
@@ -379,8 +380,10 @@ class SketchWorkspaceView(
         viewMatrix.postScale(baseDrawW / bmp.width.toFloat(), baseDrawH / bmp.height.toFloat())
         viewMatrix.postTranslate(baseLeft, baseTop)
         viewMatrix.postConcat(userTransformMatrix)
+        if (fx.mirrorView) viewMatrix.postScale(-1f, 1f, w * 0.5f, topBarH + availH * 0.5f)
         if(!viewMatrix.invert(inverseViewMatrix)) { resetCanvasTransform(); return }
 
+        val graySave = fx.applyGrayscaleStart(canvas, w, h)
         canvas.save()
         canvas.clipRect(0f, topBarH, w, h)
         canvas.concat(viewMatrix)
@@ -400,6 +403,7 @@ class SketchWorkspaceView(
                 draw={pixel->viewportRaster.draw(canvas,pixel,bitmapPaint,viewMatrix,inverseViewMatrix,width,height)})
         }finally{android.os.Trace.endSection();motionTime=System.nanoTime()-motionBegin}
         studio.guides(canvas,bmpRect,viewMatrix.mapRadius(1f))
+        fx.drawCanvasOverlay(canvas, viewMatrix.mapRadius(1f))
 
         // Provisional finger input remains separate from undo and is discarded on a pinch.
         if(isDrawingStroke && !strokeCommittedToBitmap && pendingStrokeSamples.isNotEmpty() && maxPointersInGesture==1){
@@ -419,6 +423,7 @@ class SketchWorkspaceView(
         }
         modEngine.renderCanvasOverlays(canvas, bmpRect, project)
         canvas.restore()
+        if (graySave != 0) canvas.restoreToCount(graySave)
 
         // 3. Draw Bottom Dot + Animated Workspace Mod Effects
         val dotY = h - 136f * sx
@@ -433,7 +438,7 @@ class SketchWorkspaceView(
         // 5. Draw Active Popup Menu or 1-to-1 Brush / Color Modal
         currentPopupBounds.setEmpty()
         when (popupState) {
-            TopPopupState.NONE -> { if (!tools.hideChromeForStroke && !tools.quickPuckMode) studio.draw(canvas, sx, timeSec); tools.drawScreenOverlays(canvas, sx, h) }
+            TopPopupState.NONE -> { if (!tools.hideChromeForStroke && !tools.quickPuckMode) studio.draw(canvas, sx, timeSec); tools.drawScreenOverlays(canvas, sx, h); fx.drawScreenOverlays(canvas, sx, h) }
             TopPopupState.BUTTON1_MAIN -> drawButton1MainMenu(canvas, sideFrame, topBarH, sx, pal)
             TopPopupState.NEW_SKETCH -> drawNewSketchMenu(canvas, sideFrame, topBarH, sx, pal)
             TopPopupState.EDIT_PRESET -> drawEditPresetMenu(canvas, sideFrame, topBarH, sx, pal)
@@ -1262,7 +1267,7 @@ class SketchWorkspaceView(
         textPaint.textAlign = Paint.Align.LEFT
         textPaint.isFakeBoldText = false
         val saveTitle = if (!project.sourceTiffUri.isNullOrBlank()) "Overwrite imported TIFF" else "Save current sketch (PNG + TIFF)"
-        val saveSub = if (!project.sourceTiffUri.isNullOrBlank()) "Updates exact imported .tif file (no duplication)" else "Pictures/SketchBookOSS (.png) + Download/SketchBookOSS (.tif)"
+        val saveSub = if (!project.sourceTiffUri.isNullOrBlank()) "Updates exact imported .tif file (no duplication)" else "Pictures/SketchBookOSS2 (.png) + Download/SketchBookOSS2 (.tif)"
         canvas.drawText(ellipsize(saveTitle, textPaint, maxRowTextW), left + 132f * sx, r1Top + 52f * sx, textPaint)
         subTextPaint.color = pal.textSecondary
         subTextPaint.textSize = 22f * sx
@@ -1622,6 +1627,7 @@ class SketchWorkspaceView(
         val y = event.y
         val sx = width / 1080f
         val topBarH = 131f * sx
+        if(popupState==TopPopupState.NONE && (fx.isActive || fx.showRefCard || fx.showPaletteStrip) && fx.onTouch(event,sx,::screenToCanvasPoint))return true
         if(popupState==TopPopupState.NONE && !tools.hideChromeForStroke && studio.modalOpen && studio.touch(event,sx))return true
         if(popupState==TopPopupState.NONE && tools.onTouch(event,sx,::screenToCanvasPoint))return true
         if(popupState==TopPopupState.NONE && !tools.hideChromeForStroke && !tools.quickPuckMode && studio.touch(event,sx))return true
@@ -2162,7 +2168,7 @@ class SketchWorkspaceView(
         when (zone.id) {
             "STUDIO_LAYERS"->{popupState=TopPopupState.NONE;studio.toggle()}
             "STUDIO_TOOLS"->{popupState=TopPopupState.NONE;studio.tools()}
-            "STUDIO_VIEW"->{popupState=TopPopupState.NONE;studio.open=false;studio.modalOpen=false;tools.activeBar=ActiveToolBar.NONE;tools.quickPuckMode=!tools.quickPuckMode;if(!tools.quickPuckMode)resetCanvasTransform();showBanner(if(tools.quickPuckMode)"Quick Mode" else "Workspace")}
+            "STUDIO_VIEW"->{popupState=TopPopupState.NONE;studio.open=false;studio.modalOpen=false;tools.activeBar=ActiveToolBar.NONE;fx.menuOpen=false;tools.quickPuckMode=!tools.quickPuckMode;if(!tools.quickPuckMode)resetCanvasTransform();showBanner(if(tools.quickPuckMode)"Quick Mode" else "Workspace")}
             "MENU_PREFS" -> {
                 popupState=TopPopupState.NONE
                 diagnosticScene()
@@ -2541,6 +2547,7 @@ class SketchWorkspaceView(
         project=candidate
         studio.reset()
         tools.resetForNewProject()
+        fx.resetForNewProject()
         markSessionDirty()
         return true
     }
