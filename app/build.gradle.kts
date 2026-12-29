@@ -58,6 +58,10 @@ dependencies {
 
 // The existing workflow invokes assembleRelease directly.
 tasks.withType<org.gradle.api.tasks.testing.Test>().configureEach {
+    val roboDir = System.getenv("ROBOLECTRIC_DEP_DIR")
+    if (!roboDir.isNullOrBlank() && file(roboDir).isDirectory) {
+        systemProperty("robolectric.dependency.dir", roboDir)
+    }
     systemProperty("robolectric.dependency.repo.url", "https://repo1.maven.org/maven2")
     maxParallelForks = 1
     maxHeapSize = "1536m"
