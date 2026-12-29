@@ -1,2 +1,2 @@
 # sketchbook-oss-2
-SketchBook OSS 2 — in-place TIFF overwrite, session autosave, OpenH264 MP4 fix, working-only brush settings &amp; SketchBook reference UI/tools
+Open-Source SketchBook OSS v2 — in-place TIFF overwrite, session autosave, fixed OpenH264 MP4 export, working-only brush settings, and full SketchBook reference UI/tools.
